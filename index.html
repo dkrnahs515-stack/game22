@@ -67,11 +67,20 @@
         .btn-secondary:hover { background-color: #115293; }
         .player-inputs { margin: 20px 0; }
         .rules-box { text-align: left; background: #222; padding: 15px; border-radius: 8px; font-size: 0.95rem; }
-        .sound-controls { margin-top: 10px; font-size: 0.85rem; color: #888; }
+        
+        /* 하단 제작자 문구 스타일 */
+        .footer {
+            margin-top: auto; /* 남은 공간을 위쪽으로 밀어서 화면 맨 아래에 고정 */
+            padding-top: 40px;
+            padding-bottom: 10px;
+            font-size: 0.9rem;
+            color: #888;
+        }
     </style>
 </head>
 <body>
 
+    <!-- 1. 인원 설정 화면 -->
     <div id="screen-setup" class="screen active">
         <h1>마피아 게임</h1>
         <p>3명 ~ 8명까지 플레이 가능합니다.</p>
@@ -87,6 +96,7 @@
         <button onclick="showRules()">다음 단계</button>
     </div>
 
+    <!-- 2. 규칙 설명 화면 -->
     <div id="screen-rules" class="screen">
         <h2>게임 규칙</h2>
         <div class="rules-box">
@@ -97,6 +107,7 @@
         <button class="btn-secondary" onclick="startGame()">게임 시작하기</button>
     </div>
 
+    <!-- 3. 기기 전달 화면 -->
     <div id="screen-pass" class="screen">
         <h2>기기 전달</h2>
         <p><strong id="pass-target-name" style="font-size: 1.5em; color: #ffeb3b;"></strong>님에게 기기를 넘겨주세요.</p>
@@ -104,6 +115,7 @@
         <button onclick="showActionScreen()">화면 확인하기</button>
     </div>
 
+    <!-- 4. 역할 확인 및 밤 행동 화면 -->
     <div id="screen-action" class="screen">
         <h2 id="action-title"></h2>
         <p id="action-desc"></p>
@@ -111,6 +123,7 @@
         <button id="action-btn" class="btn-secondary" style="margin-top:30px;" onclick="finishAction()">행동 완료 및 화면 숨기기</button>
     </div>
 
+    <!-- 5. 낮 화면 (결과 및 투표) -->
     <div id="screen-day" class="screen">
         <h2>🌞 낮이 되었습니다</h2>
         <p id="day-result" style="font-size: 1.2rem; font-weight: bold;"></p>
@@ -122,10 +135,16 @@
         <button onclick="skipVote()" style="background-color: #555;">투표 건너뛰기</button>
     </div>
 
+    <!-- 6. 게임 종료 화면 -->
     <div id="screen-gameover" class="screen">
         <h1 id="winner-title"></h1>
         <div id="survivors-list" class="rules-box"></div>
         <button onclick="location.reload()">다시 시작하기</button>
+    </div>
+
+    <!-- 💡 제작자 문구 추가 (화면 하단에 고정) -->
+    <div class="footer">
+        제작: 강서청소년회관 &lt;바이브 코딩&gt; 참가자 일동
     </div>
 
     <script>
@@ -133,9 +152,7 @@
         // 🎵 사운드 설정 (로컬 파일 교체 시 주소 수정)
         // ==========================================
         const SOUND_FILES = {
-            // 낮 시작 시 재생되는 오디오 (기본 샘플: 아침 새소리/종소리)
             day: 'https://assets.mixkit.co/active_storage/sfx/123/123-preview.mp3',
-            // 밤 시작 시 재생되는 오디오 (기본 샘플: 밤/스산한 종소리)
             night: 'https://assets.mixkit.co/active_storage/sfx/2874/2874-preview.mp3'
         };
 
@@ -165,7 +182,7 @@
         // ==========================================
         let players = [];
         let currentPlayerIndex = 0;
-        let state = 'role_check'; // 'role_check', 'night', 'day'
+        let state = 'role_check'; 
         let nightData = { mafiaTarget: null, doctorTarget: null, lastExecuted: null };
         let alivePlayers = [];
 
@@ -178,7 +195,6 @@
             8: ['마피아', '마피아', '스파이', '영매', '의사', '경찰', '시민', '시민']
         };
 
-        // 1. 초기 세팅
         function generateInputs() {
             const count = document.getElementById('player-count').value;
             const container = document.getElementById('player-inputs');
@@ -188,7 +204,6 @@
             }
         }
 
-        // 2. 규칙 설명 생성
         function showRules() {
             const count = parseInt(document.getElementById('player-count').value);
             players = [];
@@ -203,11 +218,10 @@
             switchScreen('screen-rules');
         }
 
-        // 3. 게임 시작 (직업 분배)
         function startGame() {
             const count = players.length;
             let roles = [...ROLES_CONFIG[count]];
-            roles.sort(() => Math.random() - 0.5); // 배열 셔플
+            roles.sort(() => Math.random() - 0.5); 
             
             players.forEach((p, i) => { p.role = roles[i]; });
             alivePlayers = [...players];
@@ -222,12 +236,10 @@
             document.getElementById(screenId).classList.add('active');
         }
 
-        // 4. 차례 시작 (화면 가리기)
         function startTurn() {
             if (currentPlayerIndex >= alivePlayers.length) {
-                // 모두 턴을 마침
                 if (state === 'role_check') {
-                    startNightPhase(); // 정체 확인 완료 후 첫 밤 시작
+                    startNightPhase(); 
                 } else if (state === 'night') {
                     processNight();
                 }
@@ -238,14 +250,13 @@
             switchScreen('screen-pass');
         }
 
-        // 5. 개인 행동 화면
         function showActionScreen() {
             const p = alivePlayers[currentPlayerIndex];
             const titleEl = document.getElementById('action-title');
             const descEl = document.getElementById('action-desc');
             const uiEl = document.getElementById('action-ui');
             
-            uiEl.innerHTML = ''; // 초기화
+            uiEl.innerHTML = ''; 
 
             if (state === 'role_check') {
                 titleEl.innerText = `당신의 직업은 [ ${p.role} ] 입니다.`;
@@ -312,7 +323,6 @@
             return descs[role] || '';
         }
 
-        // 6. 행동 완료 및 다음 턴
         function finishAction() {
             if (state === 'night') {
                 const p = alivePlayers[currentPlayerIndex];
@@ -328,9 +338,8 @@
             startTurn();
         }
 
-        // 7. 밤 결과 처리 및 낮 시작 (낮 효과음 재생)
         function processNight() {
-            playSound('day'); // 🔊 낮 효과음 출력
+            playSound('day'); 
 
             let resultMsg = "밤사이 아무 일도 일어나지 않았습니다.";
             
@@ -361,7 +370,6 @@
             document.getElementById('vote-select').innerHTML = selectHtml;
         }
 
-        // 8. 처형 진행 및 밤 전환 (밤 효과음 재생)
         function executeVote() {
             const targetName = document.getElementById('vote-select').value;
             if (targetName === 'none') {
@@ -389,7 +397,7 @@
         }
 
         function startNightPhase() {
-            playSound('night'); // 🔊 밤 효과음 출력
+            playSound('night'); 
             state = 'night';
             currentPlayerIndex = 0;
             startTurn();
@@ -403,7 +411,6 @@
             }
         }
 
-        // 9. 승패 판정
         function checkGameOver() {
             const mafiaCount = alivePlayers.filter(p => p.role === '마피아' || p.role === '스파이').length;
             const citizenCount = alivePlayers.length - mafiaCount;
